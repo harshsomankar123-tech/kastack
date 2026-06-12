@@ -12,6 +12,7 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
@@ -24,12 +25,16 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
@@ -41,7 +46,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import com.example.myapplication.data.ChatMessageEntity
 import com.example.myapplication.data.SyncStatus
 import com.example.myapplication.state.AssistantState
-import com.example.myapplication.ui.onboarding.*
+import com.example.myapplication.ui.theme.*
 import java.util.Date
 import kotlin.math.max
 
@@ -73,7 +78,6 @@ fun HomeScreen(viewModel: HomeViewModel) {
     val scrollState = rememberLazyListState()
     val density = LocalDensity.current
 
-    // Observe when the user is reaching the top/end of history to load more (pagination)
     val isAtBottom by remember {
         derivedStateOf {
             val layoutInfo = scrollState.layoutInfo
@@ -104,13 +108,12 @@ fun HomeScreen(viewModel: HomeViewModel) {
         }
     }
 
-    // Parallax & Fade parameters for Aura
     val auraAlpha = max(0f, 1f - (scrollOffset.value / headerHeightPx))
     val auraTranslationY = -scrollOffset.value * 0.4f
     val auraScale = max(0.6f, 1f - (scrollOffset.value / headerHeightPx) * 0.3f)
 
     Scaffold(
-        containerColor = BackgroundColor,
+        containerColor = CoreBlack,
         topBar = {
             TopAppBar(
                 title = {
@@ -119,22 +122,25 @@ fun HomeScreen(viewModel: HomeViewModel) {
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         Text(
-                            text = "Assistant",
-                            color = TextPrimary,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 20.sp
+                            text = "SYS.CORE",
+                            color = NeonCyan,
+                            fontFamily = FontFamily.Monospace,
+                            fontWeight = FontWeight.Light,
+                            fontSize = 14.sp,
+                            letterSpacing = 2.sp
                         )
                         Box(
                             modifier = Modifier
-                                .clip(RoundedCornerShape(8.dp))
-                                .background(PrimaryColor.copy(alpha = 0.2f))
-                                .padding(horizontal = 8.dp, vertical = 4.dp)
+                                .clip(RoundedCornerShape(4.dp))
+                                .background(SurfaceGlass)
+                                .padding(horizontal = 6.dp, vertical = 2.dp)
                         ) {
                             Text(
-                                text = userProfile?.traits?.joinToString(", ") ?: "Offline",
-                                color = PrimaryGlow,
-                                fontSize = 10.sp,
-                                fontWeight = FontWeight.Bold
+                                text = userProfile?.traits?.joinToString(" | ")?.uppercase() ?: "OFFLINE",
+                                color = TextSecondary,
+                                fontSize = 8.sp,
+                                fontFamily = FontFamily.Monospace,
+                                letterSpacing = 1.sp
                             )
                         }
                     }
@@ -143,7 +149,7 @@ fun HomeScreen(viewModel: HomeViewModel) {
                     SyncStatusIndicator(syncStatus = syncStatus)
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = BackgroundColor
+                    containerColor = CoreBlack.copy(alpha = 0.8f)
                 )
             )
         }
@@ -153,7 +159,7 @@ fun HomeScreen(viewModel: HomeViewModel) {
                 .fillMaxSize()
                 .padding(paddingValues)
         ) {
-            // Background Aura Circle with Parallax
+            // Aura background layer
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -166,11 +172,18 @@ fun HomeScreen(viewModel: HomeViewModel) {
                     },
                 contentAlignment = Alignment.Center
             ) {
-                AuraCircle(
-                    isListening = isListening,
-                    amplitude = amplitude,
-                    modifier = Modifier.size(240.dp)
-                )
+                // The new blurred 3D-like Aura
+                Box(
+                    modifier = Modifier
+                        .size(240.dp)
+                        .blur(32.dp)
+                ) {
+                    AuraCircle(
+                        isListening = isListening,
+                        amplitude = amplitude,
+                        modifier = Modifier.fillMaxSize()
+                    )
+                }
 
                 // Render State Indicators over Aura
                 Column(
@@ -179,35 +192,33 @@ fun HomeScreen(viewModel: HomeViewModel) {
                 ) {
                     when (val state = uiState) {
                         is AssistantState.Validating -> {
-                            CircularProgressIndicator(color = PrimaryGlow, modifier = Modifier.size(36.dp))
+                            CircularProgressIndicator(color = NeonCyan, strokeWidth = 2.dp, modifier = Modifier.size(36.dp))
                             Spacer(modifier = Modifier.height(8.dp))
-                            Text("Validating prompt...", color = TextSecondary, fontSize = 12.sp)
+                            Text("VALIDATING", fontFamily = FontFamily.Monospace, color = NeonCyan, fontSize = 10.sp, letterSpacing = 2.sp)
                         }
                         is AssistantState.Processing -> {
-                            CircularProgressIndicator(color = SecondaryColor, modifier = Modifier.size(36.dp))
+                            CircularProgressIndicator(color = DeepIndigo, strokeWidth = 2.dp, modifier = Modifier.size(36.dp))
                             Spacer(modifier = Modifier.height(8.dp))
-                            Text("Thinking...", color = TextSecondary, fontSize = 12.sp)
+                            Text("PROCESSING", fontFamily = FontFamily.Monospace, color = DeepIndigo, fontSize = 10.sp, letterSpacing = 2.sp)
                         }
                         else -> {
                             Text(
-                                text = if (isListening) "LISTENING" else "IDLE",
-                                color = if (isListening) SecondaryColor else PrimaryGlow,
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 12.sp,
-                                letterSpacing = 2.sp
+                                text = if (isListening) "AWAITING INPUT" else "STANDBY",
+                                color = if (isListening) NeonCyan else TextSecondary,
+                                fontFamily = FontFamily.Monospace,
+                                fontSize = 10.sp,
+                                letterSpacing = 4.sp
                             )
                         }
                     }
                 }
             }
 
-            // Scrollable List Layer (Chat History & Spacer)
             LazyColumn(
                 state = scrollState,
                 modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(bottom = 100.dp)
+                contentPadding = PaddingValues(bottom = 120.dp)
             ) {
-                // Spacer item to reserve space for the Aura Circle header
                 item {
                     Spacer(modifier = Modifier.height(340.dp))
                 }
@@ -215,9 +226,11 @@ fun HomeScreen(viewModel: HomeViewModel) {
                 if (chatMessages.isEmpty()) {
                     item {
                         Text(
-                            text = "No conversation history yet.\nTap the microphone or keyboard to chat.",
-                            color = TextSecondary.copy(alpha = 0.6f),
-                            fontSize = 14.sp,
+                            text = "NO EVENT LOGS DETECTED",
+                            fontFamily = FontFamily.Monospace,
+                            color = SurfaceGlass,
+                            fontSize = 12.sp,
+                            letterSpacing = 2.sp,
                             textAlign = TextAlign.Center,
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -229,21 +242,22 @@ fun HomeScreen(viewModel: HomeViewModel) {
                         items = chatMessages,
                         key = { _, msg -> msg.id }
                     ) { _, message ->
-                        ChatBubbleItem(message = message)
+                        LogBubbleItem(message = message)
                     }
                 }
             }
 
-            // Error Toast Banner Overlay
+            // Error Overlay
             if (uiState is AssistantState.Error) {
                 val err = uiState as AssistantState.Error
                 Card(
-                    colors = CardDefaults.cardColors(containerColor = ErrorColor.copy(alpha = 0.9f)),
-                    shape = RoundedCornerShape(16.dp),
+                    colors = CardDefaults.cardColors(containerColor = ErrorRed.copy(alpha = 0.1f)),
+                    shape = RoundedCornerShape(8.dp),
                     modifier = Modifier
                         .align(Alignment.TopCenter)
                         .padding(16.dp)
                         .fillMaxWidth()
+                        .border(1.dp, ErrorRed.copy(alpha = 0.5f), RoundedCornerShape(8.dp))
                 ) {
                     Row(
                         modifier = Modifier
@@ -253,43 +267,54 @@ fun HomeScreen(viewModel: HomeViewModel) {
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
-                            Text("Error Occurred", fontWeight = FontWeight.Bold, color = Color.White)
-                            Text(err.errorMessage, fontSize = 13.sp, color = Color.White.copy(alpha = 0.9f))
+                            Text("SYSTEM ERROR", fontFamily = FontFamily.Monospace, color = ErrorRed, fontSize = 12.sp, letterSpacing = 2.sp)
+                            Spacer(modifier = Modifier.height(4.dp))
+                            Text(err.errorMessage, fontSize = 13.sp, color = TextPrimary)
                         }
-                        Button(
-                            onClick = { viewModel.stateMachine.retry(err.text) },
-                            colors = ButtonDefaults.buttonColors(containerColor = Color.White),
-                            shape = RoundedCornerShape(8.dp)
-                        ) {
-                            Text("Retry", color = ErrorColor, fontWeight = FontWeight.Bold)
-                        }
+                        Text(
+                            text = "RETRY",
+                            color = NeonCyan,
+                            fontFamily = FontFamily.Monospace,
+                            fontSize = 12.sp,
+                            letterSpacing = 1.sp,
+                            modifier = Modifier
+                                .clickable { viewModel.stateMachine.retry(err.text) }
+                                .padding(8.dp)
+                        )
                     }
                 }
             }
 
-            // Typewriter Streaming response visual indicator at bottom
+            // Streaming Typewriter log
             if (uiState is AssistantState.Responding) {
                 val resp = uiState as AssistantState.Responding
-                Card(
-                    colors = CardDefaults.cardColors(containerColor = CardColor),
-                    shape = RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp),
+                Box(
                     modifier = Modifier
                         .align(Alignment.BottomCenter)
-                        .padding(bottom = 80.dp)
+                        .padding(bottom = 90.dp)
                         .fillMaxWidth()
-                ) {
-                    Column(modifier = Modifier.padding(16.dp)) {
-                        Text(
-                            text = "Responding...",
-                            color = PrimaryGlow,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 12.sp
+                        .background(
+                            Brush.verticalGradient(
+                                listOf(Color.Transparent, SurfaceDark, CoreBlack)
+                            )
                         )
-                        Spacer(modifier = Modifier.height(4.dp))
+                        .padding(24.dp)
+                ) {
+                    Column {
+                        Text(
+                            text = "SYSTEM.STREAM",
+                            color = DeepIndigo,
+                            fontFamily = FontFamily.Monospace,
+                            fontSize = 10.sp,
+                            letterSpacing = 2.sp
+                        )
+                        Spacer(modifier = Modifier.height(8.dp))
                         Text(
                             text = resp.response,
                             color = TextPrimary,
-                            fontSize = 14.sp
+                            fontFamily = FontFamily.SansSerif,
+                            fontSize = 15.sp,
+                            lineHeight = 22.sp
                         )
                     }
                 }
@@ -308,17 +333,15 @@ fun HomeScreen(viewModel: HomeViewModel) {
                 IconButton(
                     onClick = { viewModel.toggleKeyboardInput(!isKeyboardVisible) },
                     modifier = Modifier
-                        .size(56.dp)
-                        .background(
-                            if (isKeyboardVisible) PrimaryColor else CardColor,
-                            CircleShape
-                        )
-                        .border(1.dp, PrimaryColor.copy(alpha = 0.4f), CircleShape)
+                        .size(48.dp)
+                        .background(SurfaceDark, CircleShape)
+                        .border(1.dp, if (isKeyboardVisible) NeonCyan else SurfaceGlass, CircleShape)
                 ) {
                     Icon(
                         imageVector = Icons.Default.Keyboard,
                         contentDescription = "Text input",
-                        tint = if (isKeyboardVisible) Color.White else TextPrimary
+                        tint = if (isKeyboardVisible) NeonCyan else TextSecondary,
+                        modifier = Modifier.size(20.dp)
                     )
                 }
 
@@ -336,81 +359,85 @@ fun HomeScreen(viewModel: HomeViewModel) {
                         }
                     },
                     modifier = Modifier
-                        .size(72.dp)
+                        .size(64.dp)
                         .background(
-                            if (isListening) {
-                                Brush.radialGradient(listOf(SecondaryColor, PrimaryColor))
-                            } else {
-                                Brush.radialGradient(listOf(PrimaryColor, CardColor))
-                            },
+                            if (isListening) DeepIndigo.copy(alpha = 0.3f) else SurfaceDark,
                             CircleShape
                         )
                         .border(
-                            2.dp,
-                            if (isListening) SecondaryColor else PrimaryGlow.copy(alpha = 0.5f),
+                            1.dp,
+                            if (isListening) NeonCyan else SurfaceGlass,
                             CircleShape
                         )
                 ) {
                     Icon(
                         imageVector = Icons.Default.Mic,
                         contentDescription = "Speak",
-                        tint = Color.White,
-                        modifier = Modifier.size(32.dp)
+                        tint = if (isListening) NeonCyan else TextPrimary,
+                        modifier = Modifier.size(24.dp)
                     )
                 }
             }
 
-            // Custom sliding keyboard overlay
+            // Custom sliding keyboard overlay (Glass pill style)
             AnimatedVisibility(
                 visible = isKeyboardVisible,
                 enter = slideInVertically(initialOffsetY = { it }) + fadeIn(),
                 exit = slideOutVertically(targetOffsetY = { it }) + fadeOut(),
                 modifier = Modifier.align(Alignment.BottomCenter)
             ) {
-                Card(
-                    colors = CardDefaults.cardColors(containerColor = CardColor),
-                    shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
-                    elevation = CardDefaults.cardElevation(defaultElevation = 16.dp),
+                Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .border(
-                            1.dp,
-                            PrimaryColor.copy(alpha = 0.3f),
-                            RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)
-                        )
+                        .padding(16.dp)
+                        .navigationBarsPadding()
+                        .imePadding()
                 ) {
                     Row(
                         modifier = Modifier
-                            .padding(16.dp)
-                            .navigationBarsPadding()
-                            .imePadding(),
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(32.dp))
+                            .background(SurfaceDark.copy(alpha = 0.9f))
+                            .border(1.dp, SurfaceGlass, RoundedCornerShape(32.dp))
+                            .padding(horizontal = 16.dp, vertical = 8.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-                        OutlinedTextField(
+                        BasicTextField(
                             value = inputText,
                             onValueChange = { viewModel.updateInputText(it) },
-                            placeholder = { Text("Ask assistant...", color = TextSecondary) },
-                            singleLine = true,
+                            textStyle = TextStyle(
+                                color = TextPrimary,
+                                fontSize = 15.sp,
+                                fontFamily = FontFamily.SansSerif
+                            ),
                             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
                             keyboardActions = KeyboardActions(onSend = { viewModel.sendPrompt() }),
-                            colors = customTextFieldColors(),
-                            modifier = Modifier.weight(1f)
+                            cursorBrush = SolidColor(NeonCyan),
+                            modifier = Modifier
+                                .weight(1f)
+                                .padding(vertical = 12.dp),
+                            decorationBox = { innerTextField ->
+                                Box(contentAlignment = Alignment.CenterStart) {
+                                    if (inputText.isEmpty()) {
+                                        Text("Enter prompt...", color = TextSecondary, fontSize = 15.sp)
+                                    }
+                                    innerTextField()
+                                }
+                            }
                         )
 
                         IconButton(
                             onClick = { viewModel.sendPrompt() },
                             modifier = Modifier
-                                .size(52.dp)
-                                .background(
-                                    Brush.horizontalGradient(listOf(PrimaryColor, SecondaryColor)),
-                                    CircleShape
-                                )
+                                .size(40.dp)
+                                .background(NeonCyan.copy(alpha = 0.1f), CircleShape)
                         ) {
                             Icon(
                                 imageVector = Icons.Default.Send,
                                 contentDescription = "Send",
-                                tint = Color.White
+                                tint = NeonCyan,
+                                modifier = Modifier.size(18.dp)
                             )
                         }
                     }
@@ -423,112 +450,116 @@ fun HomeScreen(viewModel: HomeViewModel) {
 @Composable
 fun SyncStatusIndicator(syncStatus: SyncStatus) {
     val text = when (syncStatus) {
-        SyncStatus.Idle -> "Idle"
-        SyncStatus.Syncing -> "Syncing..."
-        SyncStatus.Success -> "Synced"
-        is SyncStatus.Error -> "Sync Error"
+        SyncStatus.Idle -> "NET_IDLE"
+        SyncStatus.Syncing -> "NET_SYNC"
+        SyncStatus.Success -> "NET_OK"
+        is SyncStatus.Error -> "NET_ERR"
     }
 
     val color = when (syncStatus) {
         SyncStatus.Idle -> TextSecondary
-        SyncStatus.Syncing -> PrimaryGlow
-        SyncStatus.Success -> Color(0xFF10B981) // Green
-        is SyncStatus.Error -> ErrorColor
+        SyncStatus.Syncing -> SoftNeonBlue
+        SyncStatus.Success -> SuccessGreen
+        is SyncStatus.Error -> ErrorRed
     }
 
     Row(
         modifier = Modifier
             .padding(end = 16.dp)
-            .clip(RoundedCornerShape(8.dp))
-            .background(color.copy(alpha = 0.15f))
-            .border(1.dp, color.copy(alpha = 0.3f), RoundedCornerShape(8.dp))
-            .padding(horizontal = 12.dp, vertical = 6.dp),
+            .background(Color.Transparent)
+            .padding(horizontal = 8.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp)
     ) {
         Box(
             modifier = Modifier
-                .size(6.dp)
+                .size(4.dp)
                 .clip(CircleShape)
                 .background(color)
         )
         Text(
             text = text,
-            color = TextPrimary,
-            fontSize = 11.sp,
-            fontWeight = FontWeight.Bold
+            color = color,
+            fontFamily = FontFamily.Monospace,
+            fontSize = 9.sp,
+            letterSpacing = 1.sp
         )
     }
 }
 
 @Composable
-fun ChatBubbleItem(message: ChatMessageEntity) {
+fun LogBubbleItem(message: ChatMessageEntity) {
     val isUser = message.sender == "user"
     var showMeta by remember { mutableStateOf(false) }
 
-    val alignment = if (isUser) Alignment.End else Alignment.Start
-    val bubbleShape = if (isUser) {
-        RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp, bottomStart = 16.dp)
-    } else {
-        RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp, bottomEnd = 16.dp)
-    }
-
-    val bubbleBackground = if (isUser) {
-        Brush.horizontalGradient(listOf(PrimaryColor, SecondaryColor))
-    } else {
-        Brush.linearGradient(listOf(CardColor, CardColor))
-    }
-
-    val timestampString = DateFormat.format("hh:mm a", Date(message.timestamp)).toString()
+    val timestampString = DateFormat.format("HH:mm:ss", Date(message.timestamp)).toString()
 
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 6.dp),
-        horizontalAlignment = alignment
+            .padding(horizontal = 24.dp, vertical = 12.dp),
+        horizontalAlignment = if (isUser) Alignment.End else Alignment.Start
     ) {
-        Box(
-            modifier = Modifier
-                .clip(bubbleShape)
-                .background(bubbleBackground)
-                .then(
-                    if (!isUser) {
-                        Modifier.border(1.dp, PrimaryColor.copy(alpha = 0.3f), bubbleShape)
-                    } else Modifier
+        if (!isUser) {
+            // System Log line
+            Row(modifier = Modifier.fillMaxWidth()) {
+                Box(
+                    modifier = Modifier
+                        .width(2.dp)
+                        .heightIn(min = 20.dp)
+                        .background(NeonCyan)
                 )
-                .clickable { showMeta = !showMeta }
-                .padding(horizontal = 16.dp, vertical = 12.dp)
-        ) {
-            Text(
-                text = message.message,
-                color = Color.White,
-                fontSize = 15.sp,
-                lineHeight = 22.sp
-            )
-        }
-
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
-            modifier = Modifier.padding(top = 4.dp, start = 4.dp, end = 4.dp)
-        ) {
-            Text(
-                text = timestampString,
-                color = TextSecondary.copy(alpha = 0.7f),
-                fontSize = 10.sp
-            )
-            if (showMeta) {
-                Icon(
-                    imageVector = Icons.Default.Info,
-                    contentDescription = "Metadata",
-                    tint = PrimaryGlow,
-                    modifier = Modifier.size(10.dp)
-                )
+                Spacer(modifier = Modifier.width(16.dp))
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = message.message,
+                        color = TextPrimary,
+                        fontSize = 15.sp,
+                        lineHeight = 22.sp,
+                        fontFamily = FontFamily.SansSerif,
+                        fontWeight = FontWeight.Light,
+                        modifier = Modifier.clickable { showMeta = !showMeta }
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Text(
+                            text = timestampString,
+                            color = TextSecondary,
+                            fontFamily = FontFamily.Monospace,
+                            fontSize = 9.sp
+                        )
+                        if (showMeta) {
+                            Text(
+                                text = "W:${message.meta.wordCount} C:${message.meta.charCount}",
+                                color = NeonCyan,
+                                fontFamily = FontFamily.Monospace,
+                                fontSize = 9.sp
+                            )
+                        }
+                    }
+                }
+            }
+        } else {
+            // User log line
+            Column(horizontalAlignment = Alignment.End) {
                 Text(
-                    text = "Words: ${message.meta.wordCount} | Chars: ${message.meta.charCount}",
-                    color = PrimaryGlow,
-                    fontSize = 10.sp,
-                    fontWeight = FontWeight.Bold
+                    text = message.message,
+                    color = TextPrimary.copy(alpha = 0.9f),
+                    fontSize = 15.sp,
+                    lineHeight = 22.sp,
+                    fontFamily = FontFamily.SansSerif,
+                    fontWeight = FontWeight.Medium,
+                    textAlign = TextAlign.End
+                )
+                Spacer(modifier = Modifier.height(4.dp))
+                Text(
+                    text = "USR • $timestampString",
+                    color = TextSecondary,
+                    fontFamily = FontFamily.Monospace,
+                    fontSize = 9.sp
                 )
             }
         }
