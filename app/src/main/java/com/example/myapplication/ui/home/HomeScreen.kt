@@ -28,12 +28,16 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.content.ContextCompat
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import com.example.myapplication.data.ChatMessageEntity
 import com.example.myapplication.data.SyncStatus
 import com.example.myapplication.state.AssistantState
@@ -44,6 +48,18 @@ import kotlin.math.max
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomeScreen(viewModel: HomeViewModel) {
+    val context = LocalContext.current
+    val hasMicPermission = ContextCompat.checkSelfPermission(
+        context,
+        android.Manifest.permission.RECORD_AUDIO
+    ) == android.content.pm.PackageManager.PERMISSION_GRANTED
+
+    val permissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission()
+    ) { isGranted ->
+        viewModel.toggleListening(isGranted)
+    }
+
     val uiState by viewModel.uiState.collectAsState()
     val isListening by viewModel.isListening.collectAsState()
     val isKeyboardVisible by viewModel.isKeyboardVisible.collectAsState()
@@ -308,7 +324,17 @@ fun HomeScreen(viewModel: HomeViewModel) {
 
                 // Mic Pulse Trigger Button
                 IconButton(
-                    onClick = { viewModel.toggleListening(!isListening) },
+                    onClick = {
+                        if (isListening) {
+                            viewModel.toggleListening(false)
+                        } else {
+                            if (hasMicPermission) {
+                                viewModel.toggleListening(true)
+                            } else {
+                                permissionLauncher.launch(android.Manifest.permission.RECORD_AUDIO)
+                            }
+                        }
+                    },
                     modifier = Modifier
                         .size(72.dp)
                         .background(
